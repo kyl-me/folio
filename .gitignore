@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local machine configuration (cache / target paths)
+.npmrc
+src-tauri/.cargo/
+
+# Application data (books, database, API keys in settings.json)
+folio-data/
+.e2e-data/
+
+# Temporary test directories
+folio-storage-test-*/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

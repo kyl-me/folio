@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight, Edit3, ExternalLink, Search, Trash2, X } from 'lucide-react';
+import type { KbDocument, KbSegment } from '@/types';
+import * as api from '@/services/tauri';
+import { useAppStore } from '@/stores/appStore';
+
+interface KbSegmentsDrawerProps { document: KbDocument | null; onClose: () => void; }
+
+export function KbSegmentsDrawer({ document, onClose }: KbSegmentsDrawerProps) {
+  const jumpToCitation = useAppStore((state) => state.jumpToCitation);
+  const [segments, setSegments] = useState<KbSegment[]>([]);
+  const [search, setSearch] = useState('');
+  const [enabledOnly, setEnabledOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const pageSize = 12;
+
+  useEffect(() => {
+    if (!document) return;
+    let cancelled = false;
+    void api.listKbSegments({ docId: document.id, search: search || undefined, enabledOnly, page, pageSize }).then((result) => { if (!cancelled) { setSegments(result.segments); setTotal(result.total); } });
+    return () => { cancelled = true; };
+  }, [document, enabledOnly, page, search]);
+
+  if (!document) return null;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const updateSegment = async (segment: KbSegment, content: string) => { setError(''); try { const next = await api.updateKbSegmentContent(segment.id, content); setSegments((items) => items.map((item) => item.id === next.id ? next : item)); setEditing(null); } catch (error) { setError(String(error)); } };
+  const toggleSegment = async (segment: KbSegment) => { const next = await api.toggleKbSegment(segment.id, !segment.enabled); setSegments((items) => items.map((item) => item.id === next.id ? next : item)); };
+  const deleteSegment = async (segment: KbSegment) => { if (!window.confirm('删除这个分段？')) return; await api.deleteKbSegment(segment.id); setSegments((items) => items.filter((item) => item.id !== segment.id)); setTotal((count) => Math.max(0, count - 1)); };
+
+  return <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"><div className="flex items-center justify-between border-b border-[var(--border-color)] px-5 py-4"><div><h2 className="font-semibold text-[var(--fg-primary)]">分段检查</h2><p className="mt-1 text-xs text-[var(--fg-muted)]">{document.bookTitle} · {total} 个父分段</p></div><button onClick={onClose} className="rounded-lg p-2 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)]"><X size={18} /></button></div><div className="flex gap-2 border-b border-[var(--border-color)] p-3"><label className="relative flex-1"><Search size={15} className="absolute left-3 top-2.5 text-[var(--fg-muted)]" /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="搜索分段内容或章节" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-app)] py-2 pl-9 pr-3 text-sm text-[var(--fg-primary)]" /></label><button onClick={() => { setEnabledOnly((value) => !value); setPage(1); }} className={`rounded-lg border px-3 text-xs ${enabledOnly ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]' : 'border-[var(--border-color)] text-[var(--fg-secondary)]'}`}>{enabledOnly ? '已启用' : '全部'}</button></div>{error && <p role="alert" className="px-4 py-2 text-xs text-[var(--danger)]">{error}</p>}<div className="flex-1 space-y-3 overflow-y-auto p-4">{segments.map((segment) => <SegmentCard key={segment.id} segment={segment} editing={editing === segment.id} draft={draft} expanded={Boolean(expanded[segment.id])} onEdit={() => { setEditing(segment.id); setDraft(segment.content); }} onDraft={setDraft} onSave={() => void updateSegment(segment, draft)} onCancel={() => setEditing(null)} onToggle={() => void toggleSegment(segment)} onDelete={() => void deleteSegment(segment)} onExpand={() => setExpanded((state) => ({ ...state, [segment.id]: !state[segment.id] }))} onJump={() => jumpToCitation({ bookHash: segment.bookHash, cfi: segment.startCfi, endCfi: segment.endCfi, quote: segment.content.slice(0, 120), chapterTitle: segment.chapterTitle })} />)}{segments.length === 0 && <p className="py-12 text-center text-sm text-[var(--fg-muted)]">没有匹配的分段</p>}</div><div className="flex items-center justify-between border-t border-[var(--border-color)] px-4 py-3 text-xs text-[var(--fg-muted)]"><span>第 {page} / {pageCount} 页</span><div className="flex gap-1"><button disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="rounded border border-[var(--border-color)] px-2 py-1 disabled:opacity-40">上一页</button><button disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)} className="rounded border border-[var(--border-color)] px-2 py-1 disabled:opacity-40">下一页</button></div></div></aside>;
+}
+
+function SegmentCard({ segment, editing, draft, expanded, onEdit, onDraft, onSave, onCancel, onToggle, onDelete, onExpand, onJump }: { segment: KbSegment; editing: boolean; draft: string; expanded: boolean; onEdit: () => void; onDraft: (value: string) => void; onSave: () => void; onCancel: () => void; onToggle: () => void; onDelete: () => void; onExpand: () => void; onJump: () => void; }) {
+  return <article className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-app)] p-4"><div className="flex items-start justify-between gap-2"><div><span className="font-mono text-xs text-[var(--accent)]">#{segment.positionIndex}</span><span className="ml-2 text-sm font-medium text-[var(--fg-primary)]">{segment.chapterTitle || '未命名章节'}</span><span className="ml-2 text-xs text-[var(--fg-muted)]">{segment.tokenCount} tokens</span></div><button onClick={onToggle} className={`rounded-full px-2 py-1 text-[11px] ${segment.enabled ? 'bg-green-100 text-green-700' : 'bg-[var(--bg-subtle)] text-[var(--fg-muted)]'}`}>{segment.enabled ? '已启用' : '已停用'}</button></div>{editing ? <textarea value={draft} onChange={(event) => onDraft(event.target.value)} className="mt-3 min-h-28 w-full rounded-lg border border-[var(--accent)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--fg-primary)]" /> : <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[var(--fg-secondary)]">{segment.content}</p>}{editing ? <div className="mt-2 flex gap-2"><button onClick={onSave} className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs text-white">保存</button><button onClick={onCancel} className="rounded-md border border-[var(--border-color)] px-3 py-1.5 text-xs">取消</button></div> : <div className="mt-3 flex flex-wrap items-center gap-2"><button onClick={onEdit} className="inline-flex items-center gap-1 rounded-md border border-[var(--border-color)] px-2 py-1 text-xs text-[var(--fg-secondary)]"><Edit3 size={13} />编辑内容</button><button onClick={onDelete} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-[var(--danger)]"><Trash2 size={13} />删除</button><button onClick={onJump} className="inline-flex items-center gap-1 rounded-md border border-[var(--border-color)] px-2 py-1 text-xs text-[var(--fg-secondary)]"><ExternalLink size={13} />跳转到阅读器</button><button onClick={onExpand} className="ml-auto inline-flex items-center gap-1 text-xs text-[var(--accent)]">{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}子块列表（{segment.chunks?.length ?? 0}）</button></div>}{expanded && <div className="mt-3 space-y-2 border-t border-[var(--border-color)] pt-3">{segment.chunks?.map((chunk) => <div key={chunk.id} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><div className="flex justify-between text-[11px] text-[var(--fg-muted)]"><span>子块 #{chunk.positionIndex}</span><span>{chunk.tokenCount} tokens · {chunk.startCfi.slice(-24)}</span></div><p className="mt-1 text-xs leading-5 text-[var(--fg-secondary)]">{chunk.content}</p></div>)}</div>}</article>;
+}

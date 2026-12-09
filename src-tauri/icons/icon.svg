@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f7cff"/>
+      <stop offset="0.55" stop-color="#2f5fe8"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e8eeff"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#dfe7ff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect x="48" y="48" width="928" height="928" rx="208" fill="url(#bg)"/>
+
+  <!-- book shadow -->
+  <ellipse cx="512" cy="790" rx="300" ry="34" fill="#1e1b6b" opacity="0.18"/>
+
+  <!-- open book -->
+  <path d="M498 352 C 430 304 320 288 214 300 L 214 724 C 320 712 430 728 498 776 Z" fill="url(#pageL)"/>
+  <path d="M526 352 C 594 304 704 288 810 300 L 810 724 C 704 712 594 728 526 776 Z" fill="url(#pageR)"/>
+
+  <!-- text lines on the left page -->
+  <g stroke="#2f5fe8" stroke-width="22" stroke-linecap="round" fill="none" opacity="0.55">
+    <path d="M276 416 C 336 410 396 418 446 440"/>
+    <path d="M276 488 C 336 482 396 490 446 512"/>
+    <path d="M276 560 C 336 554 396 562 446 584"/>
+    <path d="M276 632 C 316 628 356 632 392 644"/>
+  </g>
+
+  <!-- knowledge graph on the right page -->
+  <g stroke="#4338ca" stroke-width="16" stroke-linecap="round" opacity="0.7">
+    <line x1="606" y1="610" x2="684" y2="508"/>
+    <line x1="684" y1="508" x2="752" y2="604"/>
+    <line x1="606" y1="610" x2="752" y2="604"/>
+  </g>
+  <g fill="#4338ca">
+    <circle cx="606" cy="610" r="30"/>
+    <circle cx="684" cy="508" r="34"/>
+    <circle cx="752" cy="604" r="26"/>
+  </g>
+
+  <!-- AI sparkle -->
+  <path d="M770 150 C 782 214 804 236 868 248 C 804 260 782 282 770 346 C 758 282 736 260 672 248 C 736 236 758 214 770 150 Z" fill="url(#spark)"/>
+  <path d="M630 212 C 635 238 644 247 670 252 C 644 257 635 266 630 292 C 625 266 616 257 590 252 C 616 247 625 238 630 212 Z" fill="#ffe7a3" opacity="0.9"/>
+</svg>
