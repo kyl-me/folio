@@ -24,6 +24,20 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 - **阅读器**：交互参考 [Readest](https://github.com/readest/readest)，基于 [foliate-js](https://github.com/johnfactotum/foliate-js) 渲染。没有账号、云同步、TTS 和翻译，所有数据保存在本地。
 - **知识库工作台**：设计参考 [Dify](https://github.com/langgenius/dify) 的知识库。可以将书库中的书籍加入知识库，连接 Embedding / Rerank 模型构建混合检索，再接入 LLM 进行带引用的问答。
 
+## 截图
+
+**书库**：自动提取封面与元数据，按格式、阅读状态筛选
+
+![书库](screenshots/书库.png)
+
+**阅读器**：分页与滚动双模式，目录、批注、书内搜索与排版调节
+
+![阅读器](screenshots/阅读.png)
+
+**知识库问答**：混合检索召回原文，流式回答并附带可跳转的引用来源
+
+![知识库问答](screenshots/问答.png)
+
 ## 功能
 
 ### 📚 书库与阅读
@@ -175,4 +189,4 @@ folio/
 
 ## 许可证
 
-第三方组件分别遵循各自的许可证，详见 `src/libs/foliate-js/LICENSE` 和 `public/vendor/pdfjs/` 中的 LICENSE 文件。
+本项目源代码采用 [MIT 许可证](LICENSE)。第三方组件分别遵循各自的许可证，详见 `src/libs/foliate-js/LICENSE` 和 `public/vendor/pdfjs/` 中的 LICENSE 文件。
