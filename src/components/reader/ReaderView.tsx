@@ -1,3 +1,4 @@
+import { bookmarkOnPage } from '@/services/readingBounds';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Library, MessagesSquare, PanelLeft, Plus, Search, StickyNote, X } from 'lucide-react';
 import type { Book, BookAnnotation, BookSearchMatch, ReadingProgress, TocItem } from '@/types';
@@ -33,7 +34,8 @@ export function ReaderView() {
   const [annotations, setAnnotations] = useState<BookAnnotation[]>([]);
   const [matches, setMatches] = useState<BookSearchMatch[]>([]);
   const [searching, setSearching] = useState(false);
-  const [bookmark, setBookmark] = useState<BookAnnotation | null>(null);
+  const bookmark = progress && annotations.find(item => item.type === 'bookmark'
+    && item.bookHash === progress.bookHash && bookmarkOnPage(item.cfi, progress.cfi));
   const viewer = useRef<FoliateViewerHandle>(null);
   const readerSettings = useSettingsStore((state) => state.settings.reader);
   const settings = useMemo(() => getReaderTheme(readerSettings.theme), [readerSettings.theme]);
@@ -42,7 +44,7 @@ export function ReaderView() {
   useEffect(() => { void loadBooks().catch(() => undefined); }, [loadBooks]);
   useEffect(() => {
     if (!activeBook) { setProgress(null); setAnnotations([]); setToc([]); setFraction(0); return; }
-    setProgress(null); setToc([]); setMatches([]); setBookmark(null); setFraction(0);
+    setProgress(null); setToc([]); setMatches([]); setFraction(0);
     void refreshAnnotations();
   }, [activeBook?.hash, refreshAnnotations]);
 
@@ -59,7 +61,7 @@ export function ReaderView() {
   };
   const toggleBookmark = async () => {
     if (!activeBook || !progress) return;
-    const existing = annotations.find((item) => item.type === 'bookmark' && item.cfi === progress.cfi);
+    const existing = bookmark;
     if (existing) await applyAnnotationDelete(existing);
     else {
       const now = Date.now();
@@ -71,7 +73,6 @@ export function ReaderView() {
     useAppStore.getState().pushToast({ kind: 'success', title: existing ? '已移除书签' : '已添加书签' });
   };
 
-  useEffect(() => { setBookmark(annotations.find((item) => item.type === 'bookmark' && item.cfi === progress?.cfi) ?? null); }, [annotations, progress?.cfi]);
 
   if (!activeBook) return <div className="grid h-full w-full place-items-center bg-[var(--bg-app)] text-[var(--fg-primary)]"><div className="flex max-w-sm flex-col items-center text-center"><span className="mb-5 grid size-16 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><BookOpen size={34} /></span><h2 className="text-lg font-semibold">开始阅读</h2><p className="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">打开一本书，继续你的阅读。</p><button type="button" onClick={() => setActiveTab('library')} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"><Library size={17} />前往书库</button></div></div>;
 

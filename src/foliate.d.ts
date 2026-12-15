@@ -16,7 +16,8 @@ declare module '@foliate-js/epubcfi.js' {
   export function parse(cfi: string): ParsedCfi | CfiPart[][];
   export function toRange(doc: Document, parts: ParsedCfi | CfiPart[][]): Range | null;
   export function fromRange(range: Range): string;
-  export function collapse(cfi: ParsedCfi | CfiPart[][], toEnd?: boolean): string;
+  export function collapse(cfi: string, toEnd?: boolean): string;
+  export function collapse(cfi: ParsedCfi | CfiPart[][], toEnd?: boolean): CfiPart[][];
   export function compare(a: string, b: string): number;
   export function joinIndir(...parts: string[]): string;
 }

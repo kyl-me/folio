@@ -86,7 +86,7 @@ pub fn hybrid_search(db: &Database, input: HybridSearchInput) -> Result<HybridSe
         candidate.hit.keyword_score = Some(score); candidate.keyword_rank = Some(index+1);
     }
     let candidate_count = candidates.len();
-    let mut parents: HashMap<String,RetrievalHit> = HashMap::with_capacity(candidates.len());
+    let mut hits = Vec::with_capacity(candidates.len());
     for (_,mut candidate) in candidates {
         let vector_score = candidate.hit.vector_score.unwrap_or(0.0);
         let keyword_score = candidate.hit.keyword_score.unwrap_or(0.0);
@@ -100,16 +100,17 @@ pub fn hybrid_search(db: &Database, input: HybridSearchInput) -> Result<HybridSe
                 ((rank_score(candidate.vector_rank)+rank_score(candidate.keyword_rank))/max_rrf).clamp(0.0,1.0)
             },
         };
-        match parents.entry(candidate.hit.segment_id.clone()) {
-            std::collections::hash_map::Entry::Vacant(entry) => { entry.insert(candidate.hit); },
-            std::collections::hash_map::Entry::Occupied(mut entry) => {
-                let old = entry.get();
-                if candidate.hit.score > old.score || (candidate.hit.score == old.score && candidate.hit.chunk_id < old.chunk_id) { entry.insert(candidate.hit); }
-            },
+        if !input.apply_final_threshold || !input.score_threshold_enabled || candidate.hit.score >= input.score_threshold {
+            hits.push(candidate.hit);
         }
     }
-    let mut hits: Vec<RetrievalHit> = parents.into_values().filter(|hit| !input.apply_final_threshold || !input.score_threshold_enabled || hit.score >= input.score_threshold).collect();
     hits.sort_by(|a,b| b.score.total_cmp(&a.score).then_with(|| a.chunk_id.cmp(&b.chunk_id)));
+    // Let the external model see competing passages from the same chapter.
+    // Its caller selects one passage per parent after reranking (also on fallback).
+    if input.apply_final_threshold {
+        let mut seen = std::collections::HashSet::new();
+        hits.retain(|hit| seen.insert(hit.segment_id.clone()));
+    }
     hits.truncate(if input.apply_final_threshold { input.top_k } else { count });
     Ok(HybridSearchOutput { hits,candidate_count,latency_ms: started.elapsed().as_secs_f64()*1000.0 })
 }
@@ -180,7 +181,8 @@ mod tests {
         input.search_method = SearchMethod::Semantic; input.top_k = 1; input.score_threshold_enabled = true; input.score_threshold = 0.35;
         let final_hits = hybrid_search(&db,input.clone()).unwrap().hits; assert_eq!(final_hits.len(),1); assert_eq!(final_hits[0].chunk_id,"chunk-1");
         input.apply_final_threshold = false;
-        let candidates = hybrid_search(&db,input.clone()).unwrap().hits; assert_eq!(candidates.len(),2);
+        let candidates = hybrid_search(&db,input.clone()).unwrap().hits; assert_eq!(candidates.len(),3);
+        assert_eq!(candidates[0].segment_id, candidates[1].segment_id);
         input.apply_final_threshold = true; input.search_method = SearchMethod::Hybrid; input.rerank_mode = RerankMode::WeightedScore;
         input.vector_weight = 1.0; input.keyword_weight = 0.0;
         let weighted = hybrid_search(&db,input).unwrap().hits; assert_eq!(weighted[0].score,1.0);

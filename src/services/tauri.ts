@@ -270,6 +270,10 @@ export function storeEmbeddingCache(
 
 // --- Retrieval & Hit Testing ---
 
+export function sectionChunkBounds(kbId: string, bookHash: string, sectionIndex: number) {
+  return invoke<[number, string, string][]>('section_chunk_bounds', { kbId, bookHash, sectionIndex });
+}
+
 export function hybridSearch(input: HybridSearchInput): Promise<HybridSearchOutput> {
   return invoke<HybridSearchOutput>('hybrid_search', { input });
 }

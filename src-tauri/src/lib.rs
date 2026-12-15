@@ -36,7 +36,7 @@ pub fn run() {
             commands::toggle_kb_document, commands::delete_kb_document, commands::list_kb_segments,
             commands::toggle_kb_segment, commands::update_kb_segment_content, commands::delete_kb_segment,
             commands::commit_indexed_book, commands::lookup_embedding_cache, commands::store_embedding_cache,
-            commands::hybrid_search, commands::record_hit_test, commands::list_hit_tests,
+            commands::section_chunk_bounds, commands::hybrid_search, commands::record_hit_test, commands::list_hit_tests,
             commands::list_qa_sessions, commands::create_qa_session, commands::rename_qa_session,
             commands::update_qa_session_spoiler, commands::delete_qa_session, commands::list_qa_messages,
             commands::append_qa_message, commands::http_proxy_request, commands::http_proxy_stream,

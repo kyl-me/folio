@@ -125,6 +125,18 @@ pub fn store_embedding_cache(db: State<'_,Database>, model_key: String, input_ty
     db.store_embedding_cache(&model_key,&input_type,dim,&items)
 }
 #[tauri::command]
+pub fn section_chunk_bounds(db: State<'_, Database>, kb_id: String, book_hash: String, section_index: i64) -> AppResult<Vec<(i64, String, String)>> {
+    let conn = db.lock()?;
+    let mut statement = conn.prepare(
+        "SELECT position_index, json_extract(data, '$.startCfi'), json_extract(data, '$.endCfi')
+         FROM kb_chunks WHERE kb_id=?1 AND book_hash=?2 AND section_index=?3 ORDER BY position_index"
+    )?;
+    let rows = statement.query_map(rusqlite::params![kb_id, book_hash, section_index], |row| {
+        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+#[tauri::command]
 pub fn hybrid_search(db: State<'_,Database>, input: HybridSearchInput) -> AppResult<HybridSearchOutput> { retrieval::hybrid_search(&db,input) }
 #[tauri::command]
 pub fn record_hit_test(db: State<'_,Database>, input: RecordHitTestInput) -> AppResult<HitTestRecord> { db.record_hit_test(input) }

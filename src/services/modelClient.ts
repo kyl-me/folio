@@ -105,18 +105,34 @@ function validateVectors(vectors: number[][], expected: number): number[][] {
 
 export function parseRerankResponse(input: unknown): RerankResultItem[] {
   const root = record(input);
-  const entries = Array.isArray(root.results) ? root.results : Array.isArray(root.data) ? root.data : [];
+  const nested = record(root.output).results;
+  const entries = Array.isArray(nested) ? nested : Array.isArray(root.results) ? root.results : Array.isArray(root.data) ? root.data : [];
   return entries.flatMap((entry) => {
     const item = record(entry);
     const score = item.relevance_score ?? item.score;
-    return typeof item.index === 'number' && typeof score === 'number' ? [{ index: item.index, score }] : [];
+    return typeof item.index === 'number' && Number.isSafeInteger(item.index) && item.index >= 0 && typeof score === 'number' && Number.isFinite(score) ? [{ index: item.index, score }] : [];
   });
 }
 
 export async function rerankDocuments(provider: ModelProvider, model: ModelEntry, query: string, documents: string[], topN = documents.length, signal?: AbortSignal): Promise<RerankResultItem[]> {
-  const url = provider.type === 'ollama' ? `${normalizeBaseUrl(provider.baseUrl)}/api/rerank` : joinApiUrl(provider.baseUrl, '/rerank');
-  const result = await requestJson(provider, 'POST', url, { model: model.modelName, query, documents, top_n: topN, return_documents: false }, signal);
-  return parseRerankResponse(result);
+  if (documents.length === 0 || topN < 1) return [];
+  const base = new URL(normalizeBaseUrl(provider.baseUrl));
+  const dashScope = provider.type !== 'ollama'
+    && /^(?:dashscope(?:-intl|-us)?\.aliyuncs\.com|[\w-]+\.[\w-]+\.maas\.aliyuncs\.com)$/i.test(base.hostname)
+    && /^\/(?:compatible-(?:mode|api)\/v1|api\/v1|v1)?$/.test(base.pathname);
+  const url = dashScope ? `${base.origin}/api/v1/services/rerank/text-rerank/text-rerank`
+    : provider.type === 'ollama' ? `${normalizeBaseUrl(provider.baseUrl)}/api/rerank` : joinApiUrl(provider.baseUrl, '/rerank');
+  const parameters = { top_n: Math.min(topN, documents.length), return_documents: false };
+  const body = dashScope
+    ? { model: model.modelName, input: { query, documents }, parameters }
+    : { model: model.modelName, query, documents, ...parameters };
+  const result = await requestJson(provider, 'POST', url, body, signal);
+  const scores = parseRerankResponse(result);
+  if (!scores.length || scores.some(({ index }) => index >= documents.length)
+    || new Set(scores.map(({ index }) => index)).size !== scores.length) {
+    throw new Error('重排模型未返回有效的文档索引和分数');
+  }
+  return scores;
 }
 
 export function parseSseLines(buffer: string): { events: string[]; remainder: string } {
