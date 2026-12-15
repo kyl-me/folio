@@ -1,77 +1,75 @@
 <p align="center">
-  <img src="public/logo.svg" width="112" alt="Folio logo" />
+  <img src="public/logo.svg" width="84" alt="Folio" />
 </p>
 
 <h1 align="center">Folio</h1>
 
 <p align="center">
-  本地电子书阅读器 + 知识库工作台<br/>
-  在本机读书、做笔记，把书库变成可检索、可问答的私人知识库
+  <strong>读自己的书，问书里的事，回到原文核对。</strong><br/>
+  本地电子书阅读器与知识库工作台
 </p>
 
 <p align="center">
-  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" />
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" />
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-000000?logo=rust" />
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows" />
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#阅读与问答">阅读与问答</a> ·
+  <a href="#支持的格式">支持的格式</a> ·
+  <a href="#模型服务">模型服务</a> ·
+  <a href="#功能测试">测试报告</a>
 </p>
 
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/library-dark.jpg">
+  <img src="screenshots/library-light.jpg" width="100%" alt="Folio 书库，两排示例书籍展示封面、阅读进度和分类标签">
+</picture>
 
-Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部分组成：
+Folio 是一款基于 Tauri 2 的桌面应用。把 EPUB、PDF 或文本文件拖进书库，就可以离线阅读、搜索和做笔记。想跨章节查资料时，把书加入知识库，连接模型即可提问。回答中的引用能带你回到对应段落。
 
-- **阅读器**：交互参考 [Readest](https://github.com/readest/readest)，基于 [foliate-js](https://github.com/johnfactotum/foliate-js) 渲染。没有账号、云同步、TTS 和翻译，所有数据保存在本地。
-- **知识库工作台**：设计参考 [Dify](https://github.com/langgenius/dify) 的知识库。可以将书库中的书籍加入知识库，连接 Embedding / Rerank 模型构建混合检索，再接入 LLM 进行带引用的问答。
+无需注册账号。书籍、笔记和索引保存在本机。使用远程模型时，相关文本会发送给所选服务商，详见[模型服务](#模型服务)。
 
-## 截图
+## 阅读与问答
 
-**书库**：自动提取封面与元数据，按格式、阅读状态筛选
+### 边读边记
 
-![书库](screenshots/书库.png)
+读《西游记》第一回，给开篇诗句加上高亮，在旁边记下对“覆载”的理解。打开笔记面板可以按标记类型筛选，点击摘录就能回到原文。读完后，还可以把批注和书签导出为 Markdown。
 
-**阅读器**：分页与滚动双模式，目录、批注、书内搜索与排版调节
+![羊皮纸主题的阅读器，左侧列出三条笔记，正文中对应两处高亮和一处下划线](screenshots/annotations.png)
 
-![阅读器](screenshots/阅读.png)
+### 带着问题查书
 
-**知识库问答**：混合检索召回原文，流式回答并附带可跳转的引用来源
+**孙悟空在东海龙宫取得的如意金箍棒重多少斤？** 在单书问答中，Folio 找到了第三回和另外两回的相关段落。点击回答中的 `[1]`，就能跳到第三回核对出处。
 
-![知识库问答](screenshots/问答.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/answers-dark.png">
+  <img src="screenshots/answers-light.png" width="100%" alt="问答工作台回答一万三千五百斤，并展示来自第三回、第八十八回和第五十六回的三条引用">
+</picture>
 
-## 功能
+### 用原文交叉核对
 
-### 📚 书库与阅读
+在书内搜索“一万三千五百斤”，这个版本的《西游记》共有 4 处匹配。选中一条结果，就能在上下文里看清这句话是谁说的、发生在哪一回。书内搜索可离线使用。
 
-- 导入单个文件、批量导入、扫描文件夹或拖拽导入。基于内容哈希去重，自动提取元数据与封面。
-- 支持按格式和阅读状态筛选、搜索书名/作者/标签，并可切换网格或列表视图。
-- 支持多书标签页、目录、进度条与阅读位置恢复，可在分页和滚动模式、单栏和双栏之间切换。
-- 提供 6 套阅读主题，可调节字体、字号、行距和页边距。
-- 支持书内全文搜索，搜索结果在正文中高亮显示。
-- 支持高亮、下划线、波浪线、笔记和书签，提供批注面板，可将批注导出为 Markdown。
-- 选中文本后可以直接向 AI 提问。
+![午夜主题的书内搜索，左边是匹配列表，右边定位到第三回金箍棒上的铭文](screenshots/search.png)
 
-### 🧠 知识库
+<sub>截图来自 Windows 桌面版。书库使用示例数据和专为演示绘制的封面，问答来自真实 API 测试。仓库不附带电子书。</sub>
 
-- 可创建多个知识库，并为每个知识库单独选择 Embedding 模型、分段方式和检索参数。
-- 分段模式包括**段落父子分段**、**章节全文父子分段**和**单层分段**。每个分段保存 CFI 位置，可以跳回原文对应位置。
-- 检索方式包括向量检索、全文检索（SQLite FTS5，针对中文做了单字和双字切分）以及混合检索（RRF / 加权分数）。
-- Rerank 模型重排失败时，会自动降级为本地排序并显示提示。
-- 支持后台批量索引、取消、重建索引和 Embedding 缓存。可以浏览、启用、停用、编辑或删除分段。
-- 提供召回测试面板，并保存召回测试历史。
+## 功能一览
 
-### 💬 智能问答
+| 场景 | 支持的操作 |
+| --- | --- |
+| 整理书库 | 批量导入、扫描文件夹、按内容去重、提取封面和元数据，按作者、标签、格式或阅读状态查找 |
+| 调整阅读体验 | 多书标签、目录跳转、进度恢复、分页或滚动、单双栏切换、6 套主题，以及字体、行距和页边距调节 |
+| 整理批注 | 高亮、下划线、波浪线、书签和笔记，支持 Markdown 导出 |
+| 建立知识库 | 选择段落父子分段、章节全文父子分段或单层分段，后台批量索引、取消、重建和缓存向量 |
+| 检查检索结果 | 全文检索、向量检索、混合检索（RRF 或加权）、模型重排、召回测试与历史记录 |
+| 向书提问 | 选中文字从阅读侧栏提问，或在工作台选择单书、全库问答。支持流式输出、引用跳转和会话管理 |
 
-- 可在整个知识库中问答，也可以只针对单本书提问。回答以流式方式输出，并附带引用标记，点击引用可跳转到原文并高亮显示。
-- **防剧透**：单书问答可按阅读进度过滤未读片段。开启后不会向模型附带旧对话。
-- 会话可以保存、重命名和删除。每次提问前可以临时调整检索参数。
-- 阅读页的侧栏中也提供 AI 问答。
+**防剧透**适用于单书问答。开启后，Folio 按阅读进度筛选完整已读片段，并停止附带旧对话。无法确定章内位置时，只检索前面的章节。模型仍可能根据自身知识透露后续情节。
 
-### 支持的格式
+## 支持的格式
 
 | 格式 | 说明 |
 | --- | --- |
-| EPUB | 完整支持 |
-| PDF | 基于 PDF.js，包含文本层，支持搜索和批注 |
+| EPUB | 目录、排版、书内搜索与批注 |
+| PDF | 使用 PDF.js 渲染，带文本层的 PDF 支持文字搜索和批注 |
 | MOBI / AZW3 / AZW | Kindle 格式（无 DRM） |
 | FB2 / CBZ | FictionBook 和漫画压缩包 |
 | TXT | 自动识别 UTF-8 / GB18030 编码，并按“第 X 章”等标题自动切分章节 |
@@ -80,16 +78,21 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 
 ## 功能测试
 
-2026-12-15 在 Windows 11 上测试了 Folio 0.1.0。桌面端首轮执行 30 条用例，覆盖书籍导入、进度恢复、批注导出、知识库索引和流式问答。修复后重点复测了删除确认、模型重排、书签和防剧透。自动化检查通过了 23 项前端测试和 17 项 Rust 测试。
+2026-12-15 在 Windows 11 上验证了 Folio 0.1.0。前端 23 项、Rust 17 项自动化测试全部通过。
 
-以《西游记》全书为例，1,050 个子块完成向量索引后，使用混合检索和模型重排，10 道题的前三条结果都找到了目标回目中包含核对词的片段。另做了 10 次真实 API 问答，验证了引用跳转和同一回内的防剧透行为。
-
-- [桌面端功能与回归报告](docs/functional-tests.md) 按用例列出首测结果、修复后表现和待验证项。
-- [《西游记》检索与问答实测](docs/retrieval-benchmark.md) 记录模型参数、十道原题、检索对比和引用证据。
+| 报告 | 主要结果 |
+| --- | --- |
+| [桌面端功能与回归测试](docs/functional-tests.md) | 首轮 30 条用例中，24 条通过、3 条失败、3 条部分验证。修复后专项复测了删除确认、重排、书签和防剧透等场景。 |
+| [《西游记》检索与问答实测](docs/retrieval-benchmark.md) | 全书生成 1,050 个向量。混合检索加重排后，10 道题都在前三条结果中找到了目标回目里含核对词的片段。另完成 10 次真实流式问答。 |
 
 ## 模型服务
 
-在 **设置 → 模型服务商** 中添加服务商。目前支持两种接口：
+只阅读和做批注时可以跳过模型配置。首次使用问答时，先在 **设置 → 模型服务商** 中添加服务商和模型，再创建知识库、加入书籍，待索引完成后进入智能问答。
+
+- **LLM** 负责生成回答。
+- **Embedding** 用于向量和混合检索。仅全文检索的知识库可以跳过这一步。
+- **Rerank** 可选，用于给候选片段重新排序。服务不可用时，应用会提示降级并保留本地排序结果。
+
 
 | 类型 | 使用的接口 |
 | --- | --- |
@@ -114,7 +117,9 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 ### 开发
 
 ```bash
-npm install
+git clone https://github.com/kyl-me/folio.git
+cd folio
+npm ci
 npm run tauri dev
 ```
 
@@ -124,7 +129,7 @@ npm run tauri dev
 npm run tauri build
 ```
 
-产物位于 `src-tauri/target/release/`：
+Windows 下的默认输出目录为 `src-tauri/target/release/`。
 
 - `folio.exe`：可以直接运行的可执行文件
 - `bundle/nsis/Folio_<version>_x64-setup.exe`：安装包
@@ -139,7 +144,7 @@ cd src-tauri && cargo test     # Rust 单元测试
 
 ## 数据存储
 
-所有数据都保存在名为 `folio-data` 的目录中，按以下顺序确定其位置：
+Folio 默认将书库和设置保存在 `folio-data` 目录中。数据目录按以下顺序确定。
 
 1. 环境变量 `FOLIO_DATA_DIR`
 2. 开发模式下使用项目根目录中的 `folio-data/`
