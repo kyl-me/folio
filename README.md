@@ -62,7 +62,7 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 ### 💬 智能问答
 
 - 可在整个知识库中问答，也可以只针对单本书提问。回答以流式方式输出，并附带引用标记，点击引用可跳转到原文并高亮显示。
-- **防剧透**：按当前阅读进度过滤尚未读到的内容。
+- **防剧透**：单书问答可按阅读进度过滤未读片段。开启后不会向模型附带旧对话。
 - 会话可以保存、重命名和删除。每次提问前可以临时调整检索参数。
 - 阅读页的侧栏中也提供 AI 问答。
 
@@ -78,6 +78,15 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 | Markdown（`.md` `.markdown`） | 支持 GFM 表格和代码块，读取 front matter 中的标题和作者，并按标题切分章节 |
 | HTML（`.html` `.htm` `.xhtml`） | 按标题切分章节；导入时清除脚本，并将本地图片内嵌到书库副本中 |
 
+## 功能测试
+
+2026-12-15 在 Windows 11 上测试了 Folio 0.1.0。桌面端首轮执行 30 条用例，覆盖书籍导入、进度恢复、批注导出、知识库索引和流式问答。修复后重点复测了删除确认、模型重排、书签和防剧透。自动化检查通过了 23 项前端测试和 17 项 Rust 测试。
+
+以《西游记》全书为例，1,050 个子块完成向量索引后，使用混合检索和模型重排，10 道题的前三条结果都找到了目标回目中包含核对词的片段。另做了 10 次真实 API 问答，验证了引用跳转和同一回内的防剧透行为。
+
+- [桌面端功能与回归报告](docs/functional-tests.md) 按用例列出首测结果、修复后表现和待验证项。
+- [《西游记》检索与问答实测](docs/retrieval-benchmark.md) 记录模型参数、十道原题、检索对比和引用证据。
+
 ## 模型服务
 
 在 **设置 → 模型服务商** 中添加服务商。目前支持两种接口：
@@ -87,9 +96,11 @@ Folio 是一个基于 [Tauri 2](https://tauri.app) 的桌面应用，由两部�
 | OpenAI 兼容 | `/models`、`/embeddings`、`/rerank`、`/chat/completions` |
 | Ollama | `/api/tags`、`/api/embed`、`/api/rerank`、`/api/chat` |
 
+百炼的文本重排使用原生接口 `/api/v1/services/rerank/text-rerank/text-rerank`。其他 OpenAI 兼容服务沿用 `/rerank`。
+
 设置页内置 OpenAI、DeepSeek、硅基流动、阿里云百炼和本地 Ollama 的预设。添加服务商后，可以拉取模型列表，并把模型注册为 **LLM**、**Embedding** 或 **Rerank**。注册 Embedding 模型时需要填写向量维度，非对称模型（如 E5）还可以设置 Query / Document 前缀。
 
-> 所有模型请求都由 Rust 后端代理发出，因此不受浏览器 CORS 限制。API Key 只保存在本机的 `settings.json` 中。
+> 模型请求由 Rust 后端代理。使用远程服务时，相关书籍片段和问题会发送给所选服务商。API Key 保存在本机的 `settings.json` 中，请勿提交该文件。
 
 ## 快速开始
 
@@ -118,7 +129,7 @@ npm run tauri build
 - `folio.exe`：可以直接运行的可执行文件
 - `bundle/nsis/Folio_<version>_x64-setup.exe`：安装包
 
-### 测试
+### 运行自动化测试
 
 ```bash
 npm run typecheck              # TypeScript 类型检查
@@ -149,6 +160,8 @@ folio-data/
 
 ```
 folio/
+├── docs/                     # 功能回归与检索问答测试报告
+├── screenshots/              # README 截图
 ├── src/                      # 前端（React + TypeScript + Tailwind CSS 4）
 │   ├── components/
 │   │   ├── library/          # 书库、导入、书籍详情
